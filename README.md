@@ -29,6 +29,10 @@ At checkout the buyer chooses Caravel Pay. EDD creates a **Pending** order and t
 
 The confirmation page also checks a pending order with one signed request, so the buyer sees *Complete* even before the webhook arrives. Gateway problems are written to **Downloads › Tools › Logs** (payment errors, and the debug log when enabled).
 
+## Test mode
+
+From version 1.2.3: turn on **Test mode** to create test checkouts with no real payment. The payment page shows a test panel instead of payment options (pay in full, pay part, pay after expiry, let it expire), and the same signed webhooks arrive, marked as test. A test checkout never marks an order or invoice paid: it is noted "TEST — not paid". While test mode is on, only shop managers (manage_shop_settings) see Caravel Pay at checkout; the filter caravel_pay_edd_test_mode_public can open it on a staging site. Turn it off before taking real payments. See https://caravelpay.app/docs/test-mode
+
 ## Switching from PayGate
 
 PayGate's EDD gateway can stay active while you switch. If it is configured, the Caravel Pay settings show the Polygon wallet it pays out to, so you can paste the same one. Nothing is copied or changed automatically. Test with a small real order (there is no test mode), then untick PayGate under Active Gateways.

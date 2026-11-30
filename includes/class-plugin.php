@@ -42,6 +42,10 @@ final class Plugin
     /** @param array<string, array<string, mixed>> $gateways */
     public static function register_gateway($gateways)
     {
+        // Test mode (1.2.3): only shop managers see Caravel Pay at checkout, so a real buyer never reaches a test checkout.
+        if (self::test_mode() && !self::test_visible()) {
+            return $gateways;
+        }
         $label = trim((string) edd_get_option('caravel_pay_checkout_label', ''));
         $gateways[self::GATEWAY] = array(
             'admin_label' => 'Caravel Pay',
@@ -121,6 +125,12 @@ final class Plugin
                 'options' => FeeMode::labels(),
                 'std' => FeeMode::SELLER,
             ),
+            'caravel_pay_test_mode' => array(
+                'id' => 'caravel_pay_test_mode',
+                'name' => 'Test mode',
+                'desc' => esc_html('Create test checkouts (no real payment). The payment page shows a test panel instead of payment options: pick paid, underpaid, late or expired, and your store gets the same signed webhooks, marked as test. A test checkout never completes an order (it is noted "TEST — not paid"). While this is on, only shop managers see Caravel Pay at checkout. Turn it off before taking real payments.'),
+                'type' => 'checkbox',
+            ),
             'caravel_pay_fx_buffer' => array(
                 'id' => 'caravel_pay_fx_buffer',
                 'name' => Currency::bufferLabel(),
@@ -160,8 +170,28 @@ final class Plugin
         }
     }
 
+    /** Test mode (1.2.3): new checkouts are test checkouts (no real payment). */
+    public static function test_mode()
+    {
+        return in_array(edd_get_option('caravel_pay_test_mode', ''), array('1', 1, true, 'on', 'yes'), true);
+    }
+
+    /**
+     * Who sees Caravel Pay at checkout while test mode is on: shop managers (manage_shop_settings). The filter
+     * caravel_pay_edd_test_mode_public can open it on a staging site that real buyers can't reach.
+     */
+    public static function test_visible()
+    {
+        $manager = function_exists('current_user_can') && current_user_can('manage_shop_settings');
+        return (bool) apply_filters('caravel_pay_edd_test_mode_public', $manager);
+    }
+
     public static function admin_notice()
     {
+        if (self::test_mode() && current_user_can('manage_shop_settings')) {
+            echo '<div class="notice notice-warning"><p><strong>' . esc_html('Caravel Pay is in test mode.') . '</strong> '
+                . esc_html('Only shop managers see it at checkout, and its orders are test orders that are never marked complete. Turn test mode off before taking real payments.') . '</p></div>';
+        }
         $notice = get_transient(self::NOTICE);
         if (!is_array($notice) || !current_user_can('manage_shop_settings')) {
             return;
@@ -177,6 +207,11 @@ final class Plugin
      */
     public static function process_purchase($purchase_data)
     {
+        if (self::test_mode() && !self::test_visible()) {
+            edd_set_error('caravel_pay_unavailable', 'This payment method is not available yet. Please choose another one.');
+            edd_send_back_to_checkout('?payment-mode=' . self::GATEWAY);
+            return;
+        }
         if (!Currency::isSupported(Currency::code(edd_get_currency()))) {
             edd_set_error('caravel_pay_currency', 'Caravel Pay can\'t take orders in this store\'s currency. Please choose another payment method.');
             edd_send_back_to_checkout('?payment-mode=' . self::GATEWAY);
@@ -281,6 +316,7 @@ final class Plugin
             'fee_mode' => (string) edd_get_option('caravel_pay_fee_mode', FeeMode::SELLER),
             // The margin on the converted amount, for a store that doesn't price in US dollars (default 0).
             'fx_buffer' => (string) edd_get_option('caravel_pay_fx_buffer', '0'),
+            'test_mode' => self::test_mode(),
             'site_url' => untrailingslashit(home_url('/')),
             'callback_url' => self::callback_url(),
         );
