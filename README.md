@@ -35,7 +35,7 @@ From version 1.2.3: turn on **Test mode** to create test checkouts with no real 
 
 ## Switching from PayGate
 
-PayGate's EDD gateway can stay active while you switch. If it is configured, the Caravel Pay settings show the Polygon wallet it pays out to, so you can paste the same one. Nothing is copied or changed automatically. Test with a small real order (there is no test mode), then untick PayGate under Active Gateways.
+PayGate's EDD gateway can stay active while you switch. If it is configured, the Caravel Pay settings show the Polygon wallet it pays out to, so you can paste the same one. Nothing is copied or changed automatically. Try it with Test mode on (see Test mode above), then with a small real order (about $30 by card, since several card providers refuse smaller amounts, or $1 from a crypto wallet), then untick PayGate under Active Gateways.
 
 There is no "fees tolerance" setting. A short payment is reported as `underpaid` and the order is held, never completed.
 
