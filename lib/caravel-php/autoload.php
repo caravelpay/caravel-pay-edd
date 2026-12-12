@@ -5,6 +5,10 @@
  *
  * If another copy of the SDK is already loaded in the same PHP process, that copy is used.
  */
+if (!defined('ABSPATH')) {
+    exit;
+}
+
 if (!class_exists('CaravelPay\\Client', false)) {
     spl_autoload_register(static function ($class) {
         $prefix = 'CaravelPay\\';

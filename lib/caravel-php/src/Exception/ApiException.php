@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace CaravelPay\Exception;
 
+if (!defined('ABSPATH')) {
+    exit;
+}
+
 /**
  * The API answered with a non-2xx status and (usually) an {"error": {"code", "message", "param"?}} body.
  * Branch on getErrorCode(); the message is for humans and may change.

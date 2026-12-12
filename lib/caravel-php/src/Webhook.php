@@ -6,6 +6,10 @@ namespace CaravelPay;
 
 use CaravelPay\Exception\SignatureVerificationException;
 
+if (!defined('ABSPATH')) {
+    exit;
+}
+
 /**
  * Verify webhooks from Caravel Pay.
  *
@@ -45,16 +49,16 @@ final class Webhook
         $now = isset($options['now']) ? (int) $options['now'] : time();
 
         if (strlen($payload) > self::MAX_BODY) {
-            throw new SignatureVerificationException(SignatureVerificationException::BODY_TOO_LARGE, 'The webhook body is too large.');
+            throw new SignatureVerificationException(esc_html(SignatureVerificationException::BODY_TOO_LARGE), 'The webhook body is too large.');
         }
         $merchant = isset($headers['caravel-merchant']) ? $headers['caravel-merchant'] : '';
         $secret = '' !== $merchant && preg_match('/^[A-Za-z0-9_-]{1,64}$/D', $merchant) ? self::secretFor($secrets, $merchant, $options) : '';
         if ('' === $secret) {
-            throw new SignatureVerificationException(SignatureVerificationException::UNKNOWN_MERCHANT, 'The webhook is not for a known merchant.');
+            throw new SignatureVerificationException(esc_html(SignatureVerificationException::UNKNOWN_MERCHANT), 'The webhook is not for a known merchant.');
         }
         $timestamp = isset($headers['caravel-timestamp']) ? $headers['caravel-timestamp'] : '';
         if (!Signature::isFresh($timestamp, $now, $tolerance)) {
-            throw new SignatureVerificationException(SignatureVerificationException::TIMESTAMP_EXPIRED, 'The webhook timestamp is missing or outside the allowed window.');
+            throw new SignatureVerificationException(esc_html(SignatureVerificationException::TIMESTAMP_EXPIRED), 'The webhook timestamp is missing or outside the allowed window.');
         }
         $signature = isset($headers['caravel-signature']) ? $headers['caravel-signature'] : '';
         $valid = false;
@@ -67,7 +71,7 @@ final class Webhook
             }
         }
         if (!$valid) {
-            throw new SignatureVerificationException(SignatureVerificationException::INVALID_SIGNATURE, 'The webhook signature does not match.');
+            throw new SignatureVerificationException(esc_html(SignatureVerificationException::INVALID_SIGNATURE), 'The webhook signature does not match.');
         }
         return self::event($payload, $merchant, isset($headers['caravel-event']) ? $headers['caravel-event'] : '');
     }
@@ -183,7 +187,7 @@ final class Webhook
         if (!preg_match(self::EVENT_ID_PATTERN, $id) || !preg_match('/^[a-z_]{1,32}\.[a-z_]{1,32}$/D', $type) || null === $data
             || !isset($data['id']) || !is_string($data['id']) || !preg_match(Checkout::ID_PATTERN, $data['id'])
             || ('' !== $headerEvent && $headerEvent !== $id)) {
-            throw new SignatureVerificationException(SignatureVerificationException::MALFORMED_EVENT, 'The webhook body is not a Caravel Pay event.');
+            throw new SignatureVerificationException(esc_html(SignatureVerificationException::MALFORMED_EVENT), 'The webhook body is not a Caravel Pay event.');
         }
         return new Event($id, $type, $created, $data, $merchant);
     }

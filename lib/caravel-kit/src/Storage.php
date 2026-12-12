@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace CaravelPay\Kit;
 
+if (!defined('ABSPATH')) {
+    exit;
+}
+
 /**
  * Where the kit keeps credentials, checkouts, processed events, settings and short locks.
  * PdoStorage implements it on the platform's own database.

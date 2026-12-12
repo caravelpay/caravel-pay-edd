@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace CaravelPay;
 
+if (!defined('ABSPATH')) {
+    exit;
+}
+
 /**
  * A verified webhook event. Its signature and timestamp were checked; its body is still only a
  * hint: re-fetch the checkout with Client::getCheckout() before you change an order.

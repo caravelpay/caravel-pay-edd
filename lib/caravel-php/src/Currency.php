@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace CaravelPay;
 
+if (!defined('ABSPATH')) {
+    exit;
+}
+
 /**
  * Currencies a checkout can be priced in.
  *
@@ -72,7 +76,7 @@ final class Currency
             $amount = (string) $amount;
         }
         if (!is_string($amount) || !preg_match('/^\s*([0-9]{1,13})(?:\.0*)?\s*$/D', $amount, $match)) {
-            throw new \InvalidArgumentException('An amount in ' . $currency . ' must be a whole number such as "5000": ' . $currency . ' has no decimals.');
+            throw new \InvalidArgumentException('An amount in ' . esc_html($currency) . ' must be a whole number such as "5000": ' . esc_html($currency) . ' has no decimals.');
         }
         $whole = ltrim($match[1], '0');
         return '' === $whole ? '0' : $whole;

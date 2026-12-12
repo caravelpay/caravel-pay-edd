@@ -6,6 +6,10 @@ namespace CaravelPay;
 
 use CaravelPay\Exception\UnexpectedResponseException;
 
+if (!defined('ABSPATH')) {
+    exit;
+}
+
 /**
  * Checkout statuses and validation of checkout objects returned by the API.
  *
@@ -81,12 +85,12 @@ final class Checkout
         }
         foreach (['checkout_url', 'order_id'] as $field) {
             if (isset($value[$field]) && !is_string($value[$field])) {
-                throw new UnexpectedResponseException('Caravel Pay returned a checkout with a malformed ' . $field . '.');
+                throw new UnexpectedResponseException('Caravel Pay returned a checkout with a malformed ' . esc_html($field) . '.');
             }
         }
         foreach (['expires_at', 'created_at'] as $field) {
             if (isset($value[$field]) && (!is_string($value[$field]) || !preg_match(self::TIME, $value[$field]))) {
-                throw new UnexpectedResponseException('Caravel Pay returned a checkout with a malformed ' . $field . '.');
+                throw new UnexpectedResponseException('Caravel Pay returned a checkout with a malformed ' . esc_html($field) . '.');
             }
         }
         if (isset($value['paid_amount']) && (!is_string($value['paid_amount']) || !preg_match(self::AMOUNT, $value['paid_amount']))) {

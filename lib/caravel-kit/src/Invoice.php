@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace CaravelPay\Kit;
 
+if (!defined('ABSPATH')) {
+    exit;
+}
+
 /**
  * A platform invoice or order, as the kit sees it.
  */

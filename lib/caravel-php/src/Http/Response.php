@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace CaravelPay\Http;
 
+if (!defined('ABSPATH')) {
+    exit;
+}
+
 /**
  * A raw HTTP response from a transport.
  */

@@ -13,7 +13,6 @@ use CaravelPay\FeeMode;
 use CaravelPay\Kit\ConnectException;
 use CaravelPay\Kit\Gateway;
 use CaravelPay\Kit\Invoice;
-use CaravelPay\Kit\SqlStorage;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -240,7 +239,19 @@ final class Plugin
         $result = null === $invoice ? array('error' => 'order', 'message' => 'Your order could not be created. Please try again.')
             : self::gateway()->startPayment($invoice, add_query_arg('payment_key', rawurlencode((string) $purchase_data['purchase_key']), edd_get_success_page_uri()), edd_get_checkout_uri());
         if (isset($result['redirect'])) {
-            wp_redirect($result['redirect'], 303);
+            $host = wp_parse_url($result['redirect'], PHP_URL_HOST);
+            $allow = static function ($hosts) use ($host) {
+                if (is_string($host) && '' !== $host) {
+                    $hosts[] = $host;
+                }
+                return $hosts;
+            };
+            add_filter('allowed_redirect_hosts', $allow);
+            try {
+                wp_safe_redirect($result['redirect'], 303);
+            } finally {
+                remove_filter('allowed_redirect_hosts', $allow);
+            }
             edd_die();
             return;
         }
@@ -265,11 +276,11 @@ final class Plugin
      */
     public static function webhook($request)
     {
-        $urls = array(self::callback_url());
-        $uri = isset($_SERVER['REQUEST_URI']) ? (string) wp_unslash($_SERVER['REQUEST_URI']) : '';
-        if ('' !== $uri && '/' === $uri[0]) {
-            $urls[] = $uri;
-        }
+        $urls = array(
+            self::callback_url(),
+            untrailingslashit(home_url('/')) . '/wp-json/' . self::REST_NAMESPACE . '/webhook',
+            untrailingslashit(home_url('/')) . '/index.php?rest_route=/' . self::REST_NAMESPACE . '/webhook',
+        );
         $result = self::gateway()->handleWebhook((string) $request->get_body(), (array) $request->get_headers(), $urls);
         $response = new \WP_REST_Response($result['body'], $result['status']);
         $response->header('Cache-Control', 'no-store');
@@ -279,10 +290,14 @@ final class Plugin
     /** On the purchase confirmation page, ask the API (signed) whether a pending order was paid and clear the cart when complete. */
     public static function check_on_return()
     {
-        if (!function_exists('edd_is_success_page') || !edd_is_success_page() || empty($_GET['payment_key'])) {
+        if (!function_exists('edd_is_success_page') || !edd_is_success_page()) {
             return;
         }
-        $order_id = edd_get_purchase_id_by_key(sanitize_text_field(wp_unslash($_GET['payment_key'])));
+        $payment_key = isset($_GET['payment_key']) ? sanitize_text_field(wp_unslash($_GET['payment_key'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- buyer returning from external hosted checkout; payment_key is an opaque EDD token used only to trigger a signed API reconciliation check.
+        if ('' === $payment_key) {
+            return;
+        }
+        $order_id = edd_get_purchase_id_by_key($payment_key);
         $order = $order_id ? edd_get_order($order_id) : null;
         if ($order && self::GATEWAY === $order->gateway) {
             if ('pending' === $order->status) {
@@ -329,7 +344,7 @@ final class Plugin
          * @param array $config Gateway configuration.
          */
         $config = apply_filters('caravel_pay_edd_gateway_config', $config);
-        return new Gateway(new SqlStorage(new WpdbSql($wpdb), $wpdb->prefix . 'caravelpay_edd_'), new EddLedger(), $config);
+        return new Gateway(new WpdbStorage($wpdb, $wpdb->prefix . 'caravelpay_edd_'), new EddLedger(), $config);
     }
 
     /** The wallet saved by PayGate's EDD gateway, read-only, so the admin can paste it. */

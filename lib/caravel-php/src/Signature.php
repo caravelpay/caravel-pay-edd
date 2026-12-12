@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace CaravelPay;
 
+if (!defined('ABSPATH')) {
+    exit;
+}
+
 /**
  * Caravel Pay request and webhook signatures.
  *

@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace CaravelPay;
 
+if (!defined('ABSPATH')) {
+    exit;
+}
+
 /**
  * USD amounts as exact two-decimal strings, without floating-point comparisons.
  */

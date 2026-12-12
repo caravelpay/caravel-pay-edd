@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace CaravelPay\Kit;
 
+if (!defined('ABSPATH')) {
+    exit;
+}
+
 /**
  * Connecting to Caravel Pay failed. getMessage() is safe to show to the store admin.
  */

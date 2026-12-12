@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace CaravelPay;
 
+if (!defined('ABSPATH')) {
+    exit;
+}
+
 /**
  * Who pays the fees for a checkout (`fee_mode`).
  *

@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace CaravelPay\Exception;
 
+if (!defined('ABSPATH')) {
+    exit;
+}
+
 /**
  * A webhook failed verification. getReason() says why; answer with getHttpStatus() (401, or 400 for
  * a malformed event) and do nothing else.

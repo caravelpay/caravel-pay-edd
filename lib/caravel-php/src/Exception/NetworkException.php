@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace CaravelPay\Exception;
 
+if (!defined('ABSPATH')) {
+    exit;
+}
+
 /**
  * The request did not get an HTTP response: DNS, TLS, connection or timeout failure, or a response
  * over the size limit. The request may or may not have reached Caravel Pay; retrying

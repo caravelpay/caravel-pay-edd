@@ -14,6 +14,10 @@ use CaravelPay\Exception\SignatureVerificationException;
 use CaravelPay\FeeMode;
 use CaravelPay\Webhook;
 
+if (!defined('ABSPATH')) {
+    exit;
+}
+
 /**
  * The invoice payment flow shared by the billing-platform integrations (WHMCS, FOSSBilling,
  * Paymenter, Easy Digital Downloads…), built on the Caravel Pay PHP SDK:
@@ -54,7 +58,7 @@ final class Gateway
     {
         foreach (['platform', 'version', 'site_url', 'callback_url'] as $key) {
             if (!isset($config[$key]) || !is_string($config[$key]) || '' === $config[$key]) {
-                throw new \InvalidArgumentException('Missing gateway setting ' . $key . '.');
+                throw new \InvalidArgumentException('Missing gateway setting ' . esc_html($key) . '.');
             }
         }
         if (!preg_match('/^[a-z][a-z0-9]{1,20}$/D', $config['platform'])) {
@@ -136,7 +140,7 @@ final class Gateway
         $now = $this->now();
         $retryAt = (int) $this->storage->setting('connect_retry_at');
         if ($retryAt > $now) {
-            throw new ConnectException('rate_limited', 'Connecting to Caravel Pay is paused for ' . ($retryAt - $now) . ' more seconds. Please try again then.');
+            throw new ConnectException('rate_limited', 'Connecting to Caravel Pay is paused for ' . absint($retryAt - $now) . ' more seconds. Please try again then.');
         }
         $lock = $this->storage->lock('connect', self::LOCK_SECONDS, $now);
         if (null === $lock) {

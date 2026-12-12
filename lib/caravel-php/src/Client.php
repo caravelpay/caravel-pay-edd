@@ -7,8 +7,12 @@ namespace CaravelPay;
 use CaravelPay\Exception\ApiException;
 use CaravelPay\Exception\NetworkException;
 use CaravelPay\Exception\UnexpectedResponseException;
-use CaravelPay\Http\CurlTransport;
 use CaravelPay\Http\TransportInterface;
+use CaravelPay\Http\WpHttpTransport;
+
+if (!defined('ABSPATH')) {
+    exit;
+}
 
 /**
  * Caravel Pay API client.
@@ -93,13 +97,13 @@ final class Client
                 continue;
             }
             if (!is_string($params[$field])) {
-                throw new \InvalidArgumentException($field . ' must be a string.');
+                throw new \InvalidArgumentException(esc_html($field) . ' must be a string.');
             }
             $body[$field] = $params[$field];
         }
         foreach (['site_url', 'payout_address'] as $field) {
             if (!isset($body[$field]) || '' === $body[$field]) {
-                throw new \InvalidArgumentException($field . ' is required.');
+                throw new \InvalidArgumentException(esc_html($field) . ' is required.');
             }
         }
         $config = self::config($options);
@@ -192,7 +196,7 @@ final class Client
             if ('fx_buffer_bps' === $field) {
                 // Your margin on a converted amount. 0 is the default and is not sent, so a request without one is unchanged.
                 if (!is_int($params[$field]) || $params[$field] < 0 || $params[$field] > Currency::MAX_BUFFER_BPS) {
-                    throw new \InvalidArgumentException('fx_buffer_bps must be an integer from 0 to ' . Currency::MAX_BUFFER_BPS . ' (100 is 1%).');
+                    throw new \InvalidArgumentException('fx_buffer_bps must be an integer from 0 to ' . absint(Currency::MAX_BUFFER_BPS) . ' (100 is 1%).');
                 }
                 if (0 !== $params[$field]) {
                     if (Currency::USD === $params['currency']) {
@@ -203,7 +207,7 @@ final class Client
                 continue;
             }
             if (!is_string($params[$field])) {
-                throw new \InvalidArgumentException($field . ' must be a string.');
+                throw new \InvalidArgumentException(esc_html($field) . ' must be a string.');
             }
             $body[$field] = $params[$field];
         }
@@ -254,7 +258,7 @@ final class Client
             throw new \InvalidArgumentException('currency must be a three-letter code other than USD, like "EUR".');
         }
         if ($bufferBps < 0 || $bufferBps > Currency::MAX_BUFFER_BPS || (0 !== $bufferBps && null === $amount)) {
-            throw new \InvalidArgumentException('bufferBps must be 0 to ' . Currency::MAX_BUFFER_BPS . ', and needs an amount.');
+            throw new \InvalidArgumentException('bufferBps must be 0 to ' . absint(Currency::MAX_BUFFER_BPS) . ', and needs an amount.');
         }
         if (null !== $amount && !preg_match('/^[0-9]{1,12}(?:\.[0-9]{2})?$/D', $amount)) {
             throw new \InvalidArgumentException('amount must be a string in the currency\'s own decimals, like "45.00" or "5000". Currency::format() converts platform totals.');
@@ -465,7 +469,7 @@ final class Client
             } elseif (null === $value) {
                 continue;
             } elseif (!is_string($value)) {
-                throw new \InvalidArgumentException($field . ' must be a string.');
+                throw new \InvalidArgumentException(esc_html($field) . ' must be a string.');
             }
             $body[$field] = $value;
         }
@@ -567,7 +571,7 @@ final class Client
             $decoded = preg_match('/^\s*\{/', $raw) ? json_decode($raw, true, 64, JSON_BIGINT_AS_STRING) : null;
             if ($status >= 200 && $status < 300) {
                 if (!is_array($decoded)) {
-                    throw new UnexpectedResponseException('Caravel Pay returned HTTP ' . $status . ' without a JSON object.', $status);
+                    throw new UnexpectedResponseException('Caravel Pay returned HTTP ' . absint($status) . ' without a JSON object.', absint($status));
                 }
                 return $decoded;
             }
@@ -603,7 +607,7 @@ final class Client
         }
         $json = json_encode($body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         if (false === $json) {
-            throw new \InvalidArgumentException('The request could not be encoded as JSON (' . json_last_error_msg() . ').');
+            throw new \InvalidArgumentException('The request could not be encoded as JSON (' . esc_html(json_last_error_msg()) . ').');
         }
         return $json;
     }
@@ -626,7 +630,7 @@ final class Client
     {
         foreach (array_keys($values) as $key) {
             if (!in_array($key, $allowed, true)) {
-                throw new \InvalidArgumentException('Unknown ' . $what . ' field "' . $key . '".');
+                throw new \InvalidArgumentException('Unknown ' . esc_html($what) . ' field "' . esc_html((string) $key) . '".');
             }
         }
     }
@@ -650,13 +654,13 @@ final class Client
             }
             $agent = $options['user_agent'] . ' ' . $agent;
         }
-        $transport = isset($options['transport']) ? $options['transport'] : new CurlTransport(isset($options['ca_bundle']) ? ['ca_bundle' => $options['ca_bundle']] : []);
+        $transport = isset($options['transport']) ? $options['transport'] : new WpHttpTransport(isset($options['ca_bundle']) ? ['ca_bundle' => $options['ca_bundle']] : []);
         if (!$transport instanceof TransportInterface) {
             throw new \InvalidArgumentException('transport must implement CaravelPay\\Http\\TransportInterface.');
         }
         foreach (['clock', 'sleep'] as $name) {
             if (isset($options[$name]) && !is_callable($options[$name])) {
-                throw new \InvalidArgumentException($name . ' must be callable.');
+                throw new \InvalidArgumentException(esc_html($name) . ' must be callable.');
             }
         }
         return [
@@ -676,7 +680,7 @@ final class Client
     /** An origin: https, or http on localhost; no path, credentials, query or fragment. */
     public static function validApiBase(string $base): bool
     {
-        $parts = parse_url($base);
+        $parts = wp_parse_url($base);
         if (!is_array($parts) || empty($parts['host']) || isset($parts['user']) || isset($parts['pass']) || isset($parts['query']) || isset($parts['fragment'])
             || (isset($parts['path']) && '' !== $parts['path'] && '/' !== $parts['path']) || preg_match('/[\s\\\\]/', $base)) {
             return false;

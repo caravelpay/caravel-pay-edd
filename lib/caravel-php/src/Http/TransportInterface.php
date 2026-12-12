@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace CaravelPay\Http;
 
+if (!defined('ABSPATH')) {
+    exit;
+}
+
 /**
  * Sends one HTTP request. The SDK ships CurlTransport; platforms with their own HTTP client
  * (WordPress, Laravel, Magento…) can pass an adapter instead. A transport must not follow
