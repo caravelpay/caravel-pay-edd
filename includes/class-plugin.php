@@ -27,6 +27,12 @@ final class Plugin
 
     public static function init()
     {
+        // 1.2.5: without Easy Digital Downloads there is nothing to hook into. Say so in wp-admin instead of
+        // calling EDD functions that do not exist (which stopped every wp-admin page with a fatal error).
+        if (!self::edd_active()) {
+            add_action('admin_notices', array(__CLASS__, 'missing_edd_notice'));
+            return;
+        }
         add_filter('edd_payment_gateways', array(__CLASS__, 'register_gateway'));
         add_action('edd_' . self::GATEWAY . '_cc_form', array(__CLASS__, 'checkout_notice'));
         add_action('edd_gateway_' . self::GATEWAY, array(__CLASS__, 'process_purchase'));
@@ -183,6 +189,22 @@ final class Plugin
     {
         $manager = function_exists('current_user_can') && current_user_can('manage_shop_settings');
         return (bool) apply_filters('caravel_pay_edd_test_mode_public', $manager);
+    }
+
+    /** Easy Digital Downloads is loaded (its option and order functions exist). */
+    public static function edd_active()
+    {
+        return function_exists('edd_get_option') && function_exists('edd_insert_payment');
+    }
+
+    public static function missing_edd_notice()
+    {
+        if (!current_user_can('activate_plugins')) {
+            return;
+        }
+        echo '<div class="notice notice-error"><p>'
+            . esc_html('Caravel Pay for Easy Digital Downloads needs Easy Digital Downloads 3.x. Install and activate Easy Digital Downloads to take payments with Caravel Pay.')
+            . '</p></div>';
     }
 
     public static function admin_notice()

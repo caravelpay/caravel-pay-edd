@@ -14,6 +14,8 @@ A payment gateway for **Easy Digital Downloads 3.x** (WordPress 6.2+, PHP 7.4+).
 3. Go to **Downloads › Settings › Payments › Caravel Pay**, paste your **Payout wallet (Polygon)** and click **Save Changes**. A notice confirms *Caravel Pay is connected as mch_…*.
 4. Under **Downloads › Settings › Payments › General**, tick **Caravel Pay** in **Active Gateways**.
 
+Easy Digital Downloads must be active. From version 1.2.5, if it is not, the plugin only shows a notice in wp-admin (*needs Easy Digital Downloads 3.x*) and does nothing else; WordPress 6.5+ also lists Easy Digital Downloads as a required plugin.
+
 Requirements: a store currency Caravel Pay supports (**US dollars**, or EUR, GBP, CAD, AUD, SEK, NOK, DKK, CHF, PLN, CZK, JPY and more: those orders are converted to US dollars when the buyer pays), and a site served over **HTTPS**. Also allow `POST` requests to `/wp-json/caravel-pay-edd/v1/webhook`: check your security plugin, firewall or page cache.
 
 ## How orders update

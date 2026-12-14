@@ -4,7 +4,7 @@ Tags: easy digital downloads, payment gateway, card to crypto, usdc, apple pay
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.4
+Stable tag: 1.2.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,13 +18,12 @@ Built for lawful digital-goods stores (software, license keys, downloads, themes
 
 * **No merchant account or approval wait.** No Caravel account, login or dashboard. Paste your Polygon 0x wallet, save and start taking payments.
 * **Instant USDC payouts per order.** Each paid order settles directly to your own self-custody Polygon wallet once confirmed on-chain — no payout schedule, rolling reserve or withdrawal minimum.
-* **No chargebacks reaching your wallet.** On-chain payouts are final; card disputes stay between the buyer, bank and card provider.
-* **Buyers need no crypto.** Shoppers pay with everyday cards, Apple Pay or Google Pay; independent on-ramp providers convert the payment to USDC (providers may ask buyers to confirm identity, usually once).
+* **Buyers need no crypto.** Shoppers pay with everyday cards, Apple Pay or Google Pay; independent on-ramp providers convert the payment to USDC. The card provider may ask some buyers to verify their ID.
 * **Automatic EDD order updates.** Signed webhooks and a confirmation-page check re-fetch every checkout from the Caravel Pay API before updating any order: Complete (with payout transaction hash), On Hold / Pending (underpaid or review), or Failed (expired; late payment still completes it).
 * **27 store currencies.** Price your downloads in USD, EUR, GBP, CAD, AUD, NZD, SEK, NOK, DKK, CHF, PLN, CZK, HUF, RON, HKD, SGD, MXN, BRL, ZAR, ILS, INR, THB, MYR, PHP, TRY, JPY or KRW. Non-USD orders convert to US dollars at checkout with an optional 0–5% exchange-rate buffer.
 * **Flexible fee modes.** Choose who pays the fees: Seller pays everything (default), Split (buyer pays the card provider fee), or Buyer pays everything. Check local surcharging rules before passing fees to buyers.
 * **Built-in Test mode.** Test end-to-end checkouts and signed webhooks (paid, underpaid, late or expired) without moving real funds or completing real orders. While enabled, only logged-in shop managers see Caravel Pay at checkout.
-* **Easy switch from PayGate.** If PayGate's EDD gateway is configured, the settings page displays its saved Polygon wallet read-only so you can paste the same address. Nothing is copied or altered automatically.
+* **Easy switch.** If a supported card-to-crypto gateway is already set up in EDD, the settings page shows its saved Polygon wallet read-only so you can paste the same address. Nothing is copied or altered automatically.
 
 = What it costs =
 
@@ -71,11 +70,21 @@ Tick **Test mode** under Downloads > Settings > Payments > Caravel Pay. Only log
 
 Yes. Paste the new Polygon 0x address in settings and save. New API keys are issued for the new wallet while previous credentials stay active for 7 days so in-flight checkouts and webhooks finish cleanly.
 
-= Switching from PayGate? =
+= Switching from another gateway? =
 
-If PayGate's EDD gateway is already configured, the Caravel Pay settings page displays its saved wallet read-only so you can paste the same address. Both gateways can stay enabled side by side while you test.
+If a supported card-to-crypto gateway is already configured in EDD, the Caravel Pay settings page shows its saved wallet read-only so you can paste the same address. Both gateways can stay enabled side by side while you test.
+
+== Screenshots ==
+
+1. Settings under Downloads > Settings > Payments > Caravel Pay: paste your Polygon payout wallet and save.
+2. Checkout: buyers choose "Card, Apple Pay or Google Pay" (you can change this label).
+3. A Test mode order: the test checkout is noted "TEST — not paid" and the order is put On Hold.
 
 == Changelog ==
+
+= 1.2.5 =
+* If Easy Digital Downloads is not active, Caravel Pay now shows a notice in wp-admin instead of stopping admin pages with an error. Added the `Requires Plugins: easy-digital-downloads` header.
+* Readme and plugin description wording; added screenshots.
 
 = 1.2.4 =
 * Replaced bundled cURL transport with native WordPress HTTP API (`wp_remote_request()`) and `wp_parse_url()`.
@@ -103,6 +112,9 @@ If PayGate's EDD gateway is already configured, the Caravel Pay settings page di
 * First release.
 
 == Upgrade Notice ==
+
+= 1.2.5 =
+Shows a notice instead of an error in wp-admin when Easy Digital Downloads is inactive. No settings changes required.
 
 = 1.2.4 =
 Switches to native WordPress HTTP API (`wp_remote_request()`), direct prepared `$wpdb` queries, `wp_safe_redirect()`, and adds WordPress 7.2 compatibility. No settings changes required.
