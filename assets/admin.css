@@ -1,0 +1,7 @@
+/* Caravel Pay for Easy Digital Downloads: review request notice. */
+.caravel-pay-edd-rating__actions .button,
+.caravel-pay-edd-rating__actions .button-link { margin: 0 8px 6px 0; vertical-align: middle; }
+.notice.notice-info.is-dismissible.caravel-pay-edd-rating { padding-right: 38px; }
+@media screen and (max-width: 782px) {
+    .caravel-pay-edd-rating__actions .button { display: inline-block; }
+}

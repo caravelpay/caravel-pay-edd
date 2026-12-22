@@ -66,7 +66,11 @@ final class EddLedger implements Ledger
         $this->note($id, sprintf('Caravel Pay payment confirmed (checkout %s). %s', $checkout['id'], self::payoutNote($checkout)));
         edd_update_payment_status($id, 'complete');
         $order = edd_get_order($id);
-        return $order && in_array($order->status, array('complete', 'publish'), true);
+        $done = $order && in_array($order->status, array('complete', 'publish'), true);
+        if ($done) {
+            ReviewPrompt::record_paid($checkout);
+        }
+        return $done;
     }
 
     public function flag(Invoice $invoice, string $status, string $message): void

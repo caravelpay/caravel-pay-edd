@@ -42,6 +42,10 @@ final class Plugin
         add_action('admin_notices', array(__CLASS__, 'admin_notice'));
         add_action('rest_api_init', array(__CLASS__, 'register_routes'));
         add_action('template_redirect', array(__CLASS__, 'check_on_return'));
+        add_action('admin_notices', array(__NAMESPACE__ . '\\ReviewPrompt', 'rating_notice'));
+        add_action('admin_post_' . ReviewPrompt::ACTION, array(__NAMESPACE__ . '\\ReviewPrompt', 'handle'));
+        add_action('wp_ajax_' . ReviewPrompt::ACTION, array(__NAMESPACE__ . '\\ReviewPrompt', 'handle_ajax'));
+        add_action('admin_enqueue_scripts', array(__NAMESPACE__ . '\\ReviewPrompt', 'enqueue_assets'));
     }
 
     /** @param array<string, array<string, mixed>> $gateways */
@@ -197,9 +201,22 @@ final class Plugin
         return function_exists('edd_get_option') && function_exists('edd_insert_payment');
     }
 
+    /**
+     * 1.2.6: notices stay on the screens they are about (WordPress.org guideline 11): the Plugins screen and
+     * Easy Digital Downloads' own admin screens, never the whole dashboard.
+     */
+    public static function on_notice_screen()
+    {
+        $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+        if (is_object($screen) && isset($screen->id) && in_array($screen->id, array('plugins', 'plugins-network'), true)) {
+            return true;
+        }
+        return function_exists('edd_is_admin_page') && edd_is_admin_page();
+    }
+
     public static function missing_edd_notice()
     {
-        if (!current_user_can('activate_plugins')) {
+        if (!current_user_can('activate_plugins') || !self::on_notice_screen()) {
             return;
         }
         echo '<div class="notice notice-error"><p>'
@@ -207,10 +224,14 @@ final class Plugin
             . '</p></div>';
     }
 
+    /**
+     * 1.2.7: Easy Digital Downloads hides every notice on its own admin screens that is not marked edd-notice, so these
+     * two (test mode, and what saving the wallet did) carry that class.
+     */
     public static function admin_notice()
     {
-        if (self::test_mode() && current_user_can('manage_shop_settings')) {
-            echo '<div class="notice notice-warning"><p><strong>' . esc_html('Caravel Pay is in test mode.') . '</strong> '
+        if (self::test_mode() && current_user_can('manage_shop_settings') && self::on_notice_screen()) {
+            echo '<div class="notice edd-notice notice-warning"><p><strong>' . esc_html('Caravel Pay is in test mode.') . '</strong> '
                 . esc_html('Only shop managers see it at checkout, and its orders are test orders that are never marked complete. Turn test mode off before taking real payments.') . '</p></div>';
         }
         $notice = get_transient(self::NOTICE);
@@ -218,7 +239,7 @@ final class Plugin
             return;
         }
         delete_transient(self::NOTICE);
-        echo '<div class="notice notice-' . ('success' === $notice[0] ? 'success' : 'error') . ' is-dismissible"><p>' . esc_html($notice[1]) . '</p></div>';
+        echo '<div class="notice edd-notice notice-' . ('success' === $notice[0] ? 'success' : 'error') . ' is-dismissible"><p>' . esc_html($notice[1]) . '</p></div>';
     }
 
     /**

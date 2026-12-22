@@ -345,6 +345,39 @@ final class WpdbStorage implements Storage
         return !is_array($row) || null === $row['latest'] ? 0 : (int) $row['latest'];
     }
 
+    /**
+     * Read-only check for an applied, live (non-test) paid checkout for an order.
+     * Does not run schema creation on passive reads.
+     */
+    public function hasAppliedLiveCheckout(string $invoiceRef): bool
+    {
+        $wpdb = $this->wpdb;
+        $table = $this->prefix . 'checkouts';
+        $suppress = $wpdb->suppress_errors(true);
+        try {
+            $rows = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- custom plugin checkouts table.
+                $wpdb->prepare(
+                    "SELECT checkout_id FROM %i WHERE invoice_ref = %s AND status = 'paid' AND applied = 1",
+                    $table,
+                    $invoiceRef
+                ),
+                ARRAY_A
+            );
+        } finally {
+            $wpdb->suppress_errors($suppress);
+        }
+        if (!is_array($rows)) {
+            return false;
+        }
+        foreach ($rows as $row) {
+            $checkoutId = isset($row['checkout_id']) ? (string) $row['checkout_id'] : '';
+            if ('' !== $checkoutId && 0 !== strpos($checkoutId, 'chk_test_')) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public function eventSeen(string $eventId): bool
     {
         $wpdb = $this->wpdb;

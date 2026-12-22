@@ -1,33 +1,35 @@
 === Caravel Pay for Easy Digital Downloads ===
 Contributors: caravelpay
-Tags: easy digital downloads, payment gateway, card to crypto, usdc, apple pay
+Tags: edd, easy digital downloads, payment gateway, crypto, usdc
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.5
+Stable tag: 1.2.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Accept card, Apple Pay, Google Pay and USDC in Easy Digital Downloads. Instant Polygon USDC payouts to your own wallet. 2% Caravel fee.
+EDD card to crypto payment gateway for Easy Digital Downloads: cards, Apple Pay, Google Pay & USDC, instant Polygon USDC payouts. 2% Caravel fee.
 
 == Description ==
 
-Caravel Pay is a card to crypto payment gateway for Easy Digital Downloads 3.x with automatic, instant payouts to your own Polygon USDC wallet. Buyers pay on a hosted checkout by credit or debit card (Visa, Mastercard), Apple Pay, Google Pay, or directly in USDC, USDC.e or POL on Polygon. Each paid order settles automatically to your payout wallet: what the payment provider delivered, minus the flat 2% Caravel fee.
+Caravel Pay is a high-risk card to crypto payment gateway for Easy Digital Downloads (EDD 3.x) with automatic, instant payouts to your own Polygon USDC wallet. Buyers pay on one hosted checkout by credit or debit card (Visa, Mastercard), Apple Pay, Google Pay, hosted PayPal, hosted Venmo, US Cash App, or directly in USDC, USDC.e or POL on Polygon. Independent fiat to crypto on-ramp providers convert fiat payments to USDC and each paid order settles automatically to your payout wallet: what the provider delivered, minus the flat 2% Caravel fee.
 
-Built for lawful digital-goods stores (software, license keys, downloads, themes, plugins, digital services and other lawful verticals) allowed by our [acceptable use policy](https://caravelpay.app/acceptable-use/). Independent card providers enforce their own rules and may decline any payment, buyer or country.
+Built for lawful digital-goods and high-risk EDD stores (software, license keys, downloads, themes, plugins, hosting, digital services and other lawful verticals) allowed by our [acceptable use policy](https://caravelpay.app/acceptable-use/). Independent card providers enforce their own rules and may decline any payment, buyer or country.
 
-* **No merchant account or approval wait.** No Caravel account, login or dashboard. Paste your Polygon 0x wallet, save and start taking payments.
+* **Normally instant approval: no application or merchant account.** No Caravel account, login or dashboard. Paste your Polygon 0x wallet, save and start taking payments — normally ready at once.
 * **Instant USDC payouts per order.** Each paid order settles directly to your own self-custody Polygon wallet once confirmed on-chain — no payout schedule, rolling reserve or withdrawal minimum.
-* **Buyers need no crypto.** Shoppers pay with everyday cards, Apple Pay or Google Pay; independent on-ramp providers convert the payment to USDC. The card provider may ask some buyers to verify their ID.
+* **Hosted PayPal, Venmo & Cash App plus cards.** Buyers pay with Visa, Mastercard, Apple Pay, Google Pay, hosted PayPal (US $42+, 24 EU $75+, UK $7+), hosted Venmo (US $42+), US Cash App (ex-NY $1.00+), regional routes (EU Revolut, EUR Open Banking, Interac e-Transfer) or direct USDC/USDC.e/POL.
+* **No chargebacks reaching your wallet.** Final on-chain payouts; card disputes stay between buyer, bank and card provider.
+* **Buyers need no crypto.** Shoppers use everyday payment methods; independent card providers may ask some buyers to confirm identity, usually only once.
 * **Automatic EDD order updates.** Signed webhooks and a confirmation-page check re-fetch every checkout from the Caravel Pay API before updating any order: Complete (with payout transaction hash), On Hold / Pending (underpaid or review), or Failed (expired; late payment still completes it).
-* **27 store currencies.** Price your downloads in USD, EUR, GBP, CAD, AUD, NZD, SEK, NOK, DKK, CHF, PLN, CZK, HUF, RON, HKD, SGD, MXN, BRL, ZAR, ILS, INR, THB, MYR, PHP, TRY, JPY or KRW. Non-USD orders convert to US dollars at checkout with an optional 0–5% exchange-rate buffer.
+* **27 store currencies.** Price downloads in USD, EUR, GBP, CAD, AUD, NZD, SEK, NOK, DKK, CHF, PLN, CZK, HUF, RON, HKD, SGD, MXN, BRL, ZAR, ILS, INR, THB, MYR, PHP, TRY, JPY or KRW. Non-USD orders convert to US dollars at checkout with zero Caravel margin and an optional 0–5% exchange-rate buffer.
 * **Flexible fee modes.** Choose who pays the fees: Seller pays everything (default), Split (buyer pays the card provider fee), or Buyer pays everything. Check local surcharging rules before passing fees to buyers.
 * **Built-in Test mode.** Test end-to-end checkouts and signed webhooks (paid, underpaid, late or expired) without moving real funds or completing real orders. While enabled, only logged-in shop managers see Caravel Pay at checkout.
 * **Easy switch.** If a supported card-to-crypto gateway is already set up in EDD, the settings page shows its saved Polygon wallet read-only so you can paste the same address. Nothing is copied or altered automatically.
 
 = What it costs =
 
-Caravel Pay charges one flat **2% Caravel fee** per order, deducted before payout. Polygon gas is included, with no setup fee, monthly fee or Caravel volume caps. Card, Apple Pay and Google Pay payments go through independent fiat-to-crypto providers who keep their own fee/spread before USDC arrives. Full pricing details: https://caravelpay.app/pricing/
+Caravel Pay charges one flat **2% Caravel fee** per order, deducted before payout. Polygon gas is included, with no setup fee, monthly fee or Caravel volume caps. Independent payment providers keep their own fee and spread first: from under 1% up to about 10% depending on the method, about 5% on average on card orders in mid-December 2026, and more on small orders. Example: $100 -> about 95 USDC arrives -> about 93 USDC to you. An estimate, not a guarantee; rates change. Full pricing details: https://caravelpay.app/pricing/
 
 = Requirements =
 
@@ -35,7 +37,7 @@ Caravel Pay charges one flat **2% Caravel fee** per order, deducted before payou
 * A self-custody Polygon 0x wallet you control.
 * Outgoing HTTPS access and `POST` allowed to `/wp-json/caravel-pay-edd/v1/webhook` in firewalls, CDNs and security plugins.
 
-Visa, Mastercard, Apple Pay, Google Pay and Easy Digital Downloads are trademarks of their respective owners.
+Visa, Mastercard, Apple Pay, Google Pay, PayPal, Venmo, Cash App and Easy Digital Downloads are trademarks of their respective owners.
 
 == External services ==
 
@@ -58,6 +60,26 @@ Privacy policy: https://caravelpay.app/privacy/
 
 == Frequently Asked Questions ==
 
+= Is this a high-risk EDD payment gateway? =
+
+Yes — a card to crypto payment gateway for lawful Easy Digital Downloads stores (software, license keys, downloads, themes, plugins, digital services and other verticals allowed by https://caravelpay.app/acceptable-use/). Unlawful goods are prohibited; independent card providers enforce their own rules.
+
+= Is there an application or approval wait? =
+
+No merchant account, application or login. Saving your Polygon 0x wallet connects your EDD store, normally ready at once.
+
+= What does Caravel Pay cost? =
+
+One flat 2% Caravel fee per order, deducted before payout (Polygon gas included; no setup or monthly fee). The payment provider keeps its own fee first, about 5% on average on recent card orders: $100 -> about 93 USDC to you, an estimate. See "What it costs".
+
+= Are payouts instant and are there chargebacks? =
+
+Each paid order settles automatically as native USDC to your self-custody Polygon wallet once confirmed on-chain — no payout schedule, rolling reserve or withdrawal minimum. On-chain payouts are final; card disputes stay between the buyer, bank and card provider. Refunds are yours to send from your wallet.
+
+= Do buyers need a crypto wallet? =
+
+No. Shoppers pay with cards, Apple Pay, Google Pay, hosted PayPal/Venmo, US Cash App or regional routes (or directly in USDC/USDC.e/POL if they prefer). Independent card providers may ask buyers to confirm identity, usually only once.
+
 = How do EDD orders update? =
 
 Paid orders move to **Complete** with the Polygon payout transaction hash saved as the transaction ID and a payment note with the payout amount and explorer link. Underpaid or review checkouts move to **On Hold** (or stay Pending if On Hold is disabled) with an explanatory note. Expired checkouts move to **Failed**, and a late payment still completes the order. Order changes always come from a signed status check against the Caravel Pay API, never from the webhook body alone.
@@ -70,9 +92,13 @@ Tick **Test mode** under Downloads > Settings > Payments > Caravel Pay. Only log
 
 Yes. Paste the new Polygon 0x address in settings and save. New API keys are issued for the new wallet while previous credentials stay active for 7 days so in-flight checkouts and webhooks finish cleanly.
 
-= Switching from another gateway? =
+= How do I switch from another card to crypto EDD gateway? =
 
 If a supported card-to-crypto gateway is already configured in EDD, the Caravel Pay settings page shows its saved wallet read-only so you can paste the same address. Both gateways can stay enabled side by side while you test.
+
+= Why does an EDD order stay Pending after payment? =
+
+Allow `POST` requests to `/wp-json/caravel-pay-edd/v1/webhook` in firewalls, CDNs, security plugins and page caches. Webhooks retry for up to 24 hours, and the EDD purchase confirmation page also runs a signed status check when the buyer returns.
 
 == Screenshots ==
 
@@ -82,39 +108,28 @@ If a supported card-to-crypto gateway is already configured in EDD, the Caravel 
 
 == Changelog ==
 
+= 1.2.7 =
+* New: after your first paid orders, shop managers are asked for an honest review on WordPress.org, only on the Caravel Pay settings page and the EDD order screens. "Not now" waits 30 days and "Don't ask again" ends it. Nothing is sent anywhere.
+* Fixed: the result of connecting your wallet and the Test mode notice are now visible on the Easy Digital Downloads screens. Easy Digital Downloads 3.7.3 hides notices from other plugins there.
+* Listing: current provider fees, more payment methods and answers, and the missing screenshots.
+
+= 1.2.6 =
+* Admin notices (Easy Digital Downloads missing, Test mode on) now appear only on the Plugins screen and Easy Digital Downloads screens.
+
 = 1.2.5 =
 * If Easy Digital Downloads is not active, Caravel Pay now shows a notice in wp-admin instead of stopping admin pages with an error. Added the `Requires Plugins: easy-digital-downloads` header.
 * Readme and plugin description wording; added screenshots.
 
 = 1.2.4 =
-* Replaced bundled cURL transport with native WordPress HTTP API (`wp_remote_request()`) and `wp_parse_url()`.
-* Replaced generic SQL wrapper with direct `$wpdb->prepare()` queries using WordPress identifier placeholders (`%i`) and removed unused PDO helpers.
-* Switched checkout redirects to `wp_safe_redirect()` with scoped `allowed_redirect_hosts`, derived webhook candidate paths from WordPress configuration, escaped exception messages and added `ABSPATH` direct-access guards to every PHP file.
-* Verified compatibility with WordPress 7.2, PHP 7.4 and PHP 8.3.
+* Native WordPress HTTP API, prepared database queries, safe redirects and direct-access guards. Checked with WordPress 7.2, PHP 7.4 and 8.3.
 
-= 1.2.3 =
-* Added **Test mode**: run simulated checkouts and signed test webhooks (paid, underpaid, late or expired) without moving real funds or completing real orders. Visible to shop managers only while enabled.
-
-= 1.2.2 =
-* Automatically clears the Easy Digital Downloads cart on the purchase confirmation page when an order completes or is already complete.
-
-= 1.2.1 =
-* Standardized fee wording across settings and documentation (2% Caravel fee).
-
-= 1.2.0 =
-* Added multi-currency support (27 currencies) with automatic US dollar conversion at checkout and buyer estimate notice.
-* Added "Exchange-rate buffer (%)" setting (0–5%, default 0).
-
-= 1.1.0 =
-* Added "Who pays the fees" setting: Seller pays everything (default), Split: buyer pays the card fee, or Buyer pays everything.
-
-= 1.0.0 =
-* First release.
+= 1.0.0 to 1.2.3 =
+* First release, "Who pays the fees", 27 store currencies with an exchange-rate buffer, the cart cleared after payment, and Test mode.
 
 == Upgrade Notice ==
 
-= 1.2.5 =
-Shows a notice instead of an error in wp-admin when Easy Digital Downloads is inactive. No settings changes required.
+= 1.2.7 =
+Adds a review request that is easy to dismiss. Payments and your settings are unchanged.
 
-= 1.2.4 =
-Switches to native WordPress HTTP API (`wp_remote_request()`), direct prepared `$wpdb` queries, `wp_safe_redirect()`, and adds WordPress 7.2 compatibility. No settings changes required.
+= 1.2.6 =
+Admin notices only on the Plugins screen and Easy Digital Downloads screens. No settings changes required.

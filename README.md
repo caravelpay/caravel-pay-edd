@@ -37,7 +37,7 @@ From version 1.2.3: turn on **Test mode** to create test checkouts with no real 
 
 ## Switching from PayGate
 
-PayGate's EDD gateway can stay active while you switch. If it is configured, the Caravel Pay settings show the Polygon wallet it pays out to, so you can paste the same one. Nothing is copied or changed automatically. Try it with Test mode on (see Test mode above), then with a small real order (about $30 by card, since several card providers refuse smaller amounts, or $1 from a crypto wallet), then untick PayGate under Active Gateways.
+PayGate's EDD gateway can stay active while you switch. If it is configured, the Caravel Pay settings show the Polygon wallet it pays out to, so you can paste the same one. Nothing is copied or changed automatically. Try it with Test mode on (see Test mode above), then with a small real order ($45 or more by card, since some payment options are hidden below that, or $1 from a crypto wallet), then untick PayGate under Active Gateways.
 
 There is no "fees tolerance" setting. A short payment is reported as `underpaid` and the order is held, never completed.
 
@@ -47,6 +47,8 @@ There is no "fees tolerance" setting. A short payment is reported as `underpaid`
 - **Who pays the fees:** the **Who pays the fees** setting under Downloads › Settings › Payments › Caravel Pay. *Seller pays everything* (default): your buyer pays the order total and both fees come off what you receive. *Split: buyer pays the card fee*: the card provider adds its fee to your buyer's total and you pay the 2% Caravel fee. *Buyer pays everything*: the 2% Caravel fee is added to your buyer's total as well, so you receive the full order total. Buyers see a line about it before they pay. Card surcharges are restricted in some countries (for example on consumer cards in the EU and the UK): check your local rules first.
 - **Staging:** the `caravel_pay_edd_gateway_config` filter (or a `CARAVEL_PAY_API_BASE` constant) sets another API host.
 - **Data:** the plugin keeps its credentials and checkout state in `{prefix}caravelpay_edd_*` tables.
+
+- **Review request (1.2.7):** `includes/class-review-prompt.php` counts paid orders locally (`caravel_pay_edd_paid_orders`, autoload off; refunds, test orders and orders completed by hand don't count) and asks shop managers for an honest review after 3 paid orders and 3 days, or 5 paid orders: only on the Caravel Pay settings, the EDD orders list and an order paid with Caravel Pay. Looking stores nothing; "Not now" and the × wait 30 days (twice at most), the review link and "Don't ask again" end it. No remote call.
 
 ## Download
 
