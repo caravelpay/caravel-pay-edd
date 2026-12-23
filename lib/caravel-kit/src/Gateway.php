@@ -52,7 +52,7 @@ final class Gateway
      *        currency; default 0; see CaravelPay\Currency),
      *        test_mode (true: new checkouts are test checkouts with no real payment, and only test webhooks are applied, never
      *        as a payment; default false),
-     *        and optionally api_base, transport, clock (callable returning unix seconds), timeout.
+     *        and optionally api_base, transport, clock (callable returning unix seconds), timeout, connect_timeout.
      */
     public function __construct(Storage $storage, Ledger $ledger, array $config)
     {
@@ -230,6 +230,7 @@ final class Gateway
 
     /**
      * Start (or resume) paying an invoice. Returns ['redirect' => url] or ['error' => code, 'message' => text for the buyer].
+     * When the request or the connection was refused for good, 'refused' => ['code', 'param', 'by_api'] says why (for the admin).
      */
     public function startPayment(Invoice $invoice, string $returnUrl, string $cancelUrl): array
     {
@@ -255,7 +256,7 @@ final class Gateway
             $credentials = $this->ensureConnected();
         } catch (ConnectException $e) {
             $this->ledger->log('error', 'Invoice ' . $invoice->ref . ': Caravel Pay is not connected (' . $e->getErrorCode() . '): ' . $e->getMessage());
-            return $this->unavailable();
+            return $this->unavailable() + ('invalid_url' === $e->getErrorCode() ? ['refused' => ['code' => 'invalid_url', 'param' => 'site_url', 'by_api' => $e->isRefusedByApi()]] : []);
         }
         $now = $this->now();
         $lock = $this->storage->lock('invoice:' . $invoice->ref, self::LOCK_SECONDS, $now);
@@ -406,7 +407,7 @@ final class Gateway
                 }
                 $state['attempt'] = (int) $state['attempt'] + 1;
                 $this->storage->saveInvoiceState($state);
-                return $this->unavailable();
+                return $this->unavailable() + ['refused' => ['code' => $e->getErrorCode(), 'param' => (string) $e->getParam(), 'by_api' => true]];
             } catch (CaravelPayException $e) {
                 $this->ledger->log('warning', 'Invoice ' . $invoice->ref . ': Caravel Pay could not be reached (' . get_class($e) . '); the same request is retried next time.');
                 return $this->unavailable();
@@ -740,7 +741,13 @@ final class Gateway
     private function matches(array $credentials): bool
     {
         return 0 === strcasecmp((string) $credentials['payout_address'], trim((string) $this->config['payout_address']))
-            && $credentials['site_url'] === $this->config['site_url'];
+            && self::site((string) $credentials['site_url']) === self::site((string) $this->config['site_url']);
+    }
+
+    /** A site address as Caravel Pay compares it: the domain with or without www, whatever the path (a language folder, for example). */
+    private static function site(string $url): string
+    {
+        return strtolower((string) preg_replace('#^(https?://)(?:www\.)?([^/?\#]*).*$#is', '$1$2', $url));
     }
 
     /** @return array<string, string> merchant id => secret, for webhook verification. */
@@ -788,7 +795,7 @@ final class Gateway
             return new ConnectException('rate_limited' === $code ? 'rate_limited' : 'unavailable', 'Caravel Pay is busy. Please try again in a few minutes.');
         }
         if ('invalid_url' === $code) {
-            return new ConnectException('invalid_url', 'Caravel Pay refused your site address: it must be the public HTTPS address of this site. ' . $e->getMessage());
+            return new ConnectException('invalid_url', 'Caravel Pay refused your site address: it must be the public HTTPS address of this site. ' . $e->getMessage(), true);
         }
         if ('limit_exceeded' === $code) {
             return new ConnectException('limit_exceeded', $e->getMessage());
@@ -807,7 +814,7 @@ final class Gateway
     private function clientOptions(): array
     {
         $options = ['user_agent' => 'CaravelPay-' . preg_replace('/[^A-Za-z0-9]/', '', (string) $this->config['platform_name']) . '/' . $this->config['version'], 'clock' => $this->config['clock']];
-        foreach (['api_base', 'transport', 'timeout'] as $key) {
+        foreach (['api_base', 'transport', 'timeout', 'connect_timeout'] as $key) {
             if (isset($this->config[$key]) && '' !== $this->config[$key]) {
                 $options[$key] = $this->config[$key];
             }

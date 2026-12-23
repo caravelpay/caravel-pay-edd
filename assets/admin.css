@@ -1,7 +1,10 @@
-/* Caravel Pay for Easy Digital Downloads: review request notice. */
+/* Caravel Pay for Easy Digital Downloads: review request, and the notice about a changed shop address. */
+.caravel-pay-edd-address__actions .button,
 .caravel-pay-edd-rating__actions .button,
 .caravel-pay-edd-rating__actions .button-link { margin: 0 8px 6px 0; vertical-align: middle; }
-.notice.notice-info.is-dismissible.caravel-pay-edd-rating { padding-right: 38px; }
+.notice.notice-info.is-dismissible.caravel-pay-edd-rating,
+.notice.notice-error.is-dismissible.caravel-pay-edd-address { padding-right: 38px; }
 @media screen and (max-width: 782px) {
+    .caravel-pay-edd-address__actions .button,
     .caravel-pay-edd-rating__actions .button { display: inline-block; }
 }

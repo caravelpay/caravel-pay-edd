@@ -4,7 +4,7 @@ Tags: edd, easy digital downloads, payment gateway, crypto, usdc
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.7
+Stable tag: 1.2.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -43,9 +43,10 @@ Visa, Mastercard, Apple Pay, Google Pay, PayPal, Venmo, Cash App and Easy Digita
 
 This plugin connects to the Caravel Pay API (https://api.caravelpay.app) and redirects buyers to the Caravel Pay hosted checkout (https://pay.caravelpay.app) to create and confirm payments. Both are operated by Caravel Pay and are required for the gateway to process payments. Data is sent only at these moments:
 
-* **Settings save (first connection, wallet change or contact email change)**: sends your site address, Polygon payout wallet, optional contact email (operational notices only, never a login), platform identifier and plugin version to `POST /v1/connect`. Caravel Pay returns a merchant ID and signing secret stored in your WordPress database.
+* **Settings save (first connection, wallet change or contact email change), "Reconnect", or the first payment after your site address changed**: sends your site address, Polygon payout wallet, optional contact email (operational notices only, never a login), platform identifier and plugin version to `POST /v1/connect`. Caravel Pay returns a merchant ID and signing secret stored in your WordPress database.
 * **Non-USD checkout estimate**: sends a signed `GET /v1/fx-quote` request containing your merchant ID and store currency code (cached locally) to show buyers an indicative US dollar total before redirect.
 * **Checkout start**: sends a signed `POST /v1/checkouts` request with the generated order reference, order total, store currency, buyer email, return/cancel/webhook URLs, and any non-default fee mode, exchange-rate buffer or test flag. Buyers redirect to https://pay.caravelpay.app; card details never touch your WordPress site.
+* **An order refused because of one of your store's web addresses, and "Check again"**: sends a signed `GET /v1/merchant` request (merchant ID only) to read which addresses Caravel Pay accepts for your store.
 * **Webhooks and purchase confirmation page**: sends a signed `GET /v1/checkouts/{id}` request (checkout ID only) to verify payment status and payout details before changing any EDD order.
 
 Terms of service: https://caravelpay.app/terms/
@@ -108,6 +109,14 @@ Allow `POST` requests to `/wp-json/caravel-pay-edd/v1/webhook` in firewalls, CDN
 
 == Changelog ==
 
+= 1.2.8 =
+* New: if an order is refused because your store's address is not the connected one, or has no https, a notice on the Plugins screen and the Caravel Pay settings shows both addresses, with "Reconnect" and "Check again". The payment method is hidden at that address until it is fixed; an hour after each refused order it is shown again for one try. A connected address is never hidden, and one accepted order clears it.
+* New: the settings page compares the connected address with your store's address.
+* Changed: www or not, or a folder in the address (a language folder, for example), no longer makes a new connection.
+* Changed: a payment notification waits at most 8 seconds for Caravel Pay, so it is answered in time or sent again.
+* Fixed: the Test mode notice no longer shows on the WordPress dashboard and in the post editor.
+* Settings: "Some payment methods are only shown when the shop pays the fee."
+
 = 1.2.7 =
 * New: after your first paid orders, shop managers are asked for an honest review on WordPress.org, only on the Caravel Pay settings page and the EDD order screens. "Not now" waits 30 days and "Don't ask again" ends it. Nothing is sent anywhere.
 * Fixed: the result of connecting your wallet and the Test mode notice are now visible on the Easy Digital Downloads screens. Easy Digital Downloads 3.7.3 hides notices from other plugins there.
@@ -127,6 +136,9 @@ Allow `POST` requests to `/wp-json/caravel-pay-edd/v1/webhook` in firewalls, CDN
 * First release, "Who pays the fees", 27 store currencies with an exchange-rate buffer, the cart cleared after payment, and Test mode.
 
 == Upgrade Notice ==
+
+= 1.2.8 =
+Shows a notice with one-click Reconnect when your store's address no longer matches the connected one. Payments and your settings are unchanged.
 
 = 1.2.7 =
 Adds a review request that is easy to dismiss. Payments and your settings are unchanged.

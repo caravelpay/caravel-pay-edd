@@ -40,6 +40,12 @@ final class Plugin
         add_filter('edd_settings_gateways', array(__CLASS__, 'settings'));
         add_action('update_option_edd_settings', array(__CLASS__, 'settings_saved'), 10, 2);
         add_action('admin_notices', array(__CLASS__, 'admin_notice'));
+        // 1.2.8: an address Caravel Pay refuses. EDD builds every list of payment methods, and its own check of the chosen
+        // one, on this filter.
+        add_filter('edd_enabled_payment_gateways_before_sort', array(__NAMESPACE__ . '\\AddressCheck', 'hide_refused'));
+        add_action('admin_notices', array(__NAMESPACE__ . '\\AddressCheck', 'admin_notice'));
+        add_action('admin_post_' . AddressCheck::ACTION, array(__NAMESPACE__ . '\\AddressCheck', 'handle'));
+        add_action('wp_ajax_' . AddressCheck::ACTION, array(__NAMESPACE__ . '\\AddressCheck', 'dismiss'));
         add_action('rest_api_init', array(__CLASS__, 'register_routes'));
         add_action('template_redirect', array(__CLASS__, 'check_on_return'));
         add_action('admin_notices', array(__NAMESPACE__ . '\\ReviewPrompt', 'rating_notice'));
@@ -129,7 +135,7 @@ final class Plugin
             'caravel_pay_fee_mode' => array(
                 'id' => 'caravel_pay_fee_mode',
                 'name' => 'Who pays the fees',
-                'desc' => esc_html(FeeMode::help()),
+                'desc' => esc_html(FeeMode::help() . ' Some payment methods are only shown when the shop pays the fee.'),
                 'type' => 'select',
                 'options' => FeeMode::labels(),
                 'std' => FeeMode::SELLER,
@@ -171,8 +177,20 @@ final class Plugin
         if (!$changed && $gateway->summary()['matches']) {
             return;
         }
+        self::connect($gateway);
+    }
+
+    /**
+     * Connect and leave the outcome for the next admin page.
+     *
+     * @param Gateway $gateway Gateway.
+     * @param bool    $force   Also when the store is already connected with this wallet and address (Reconnect).
+     */
+    public static function connect(Gateway $gateway, $force = false)
+    {
         try {
-            $credentials = $gateway->ensureConnected();
+            $credentials = $gateway->ensureConnected($force);
+            AddressCheck::clear();
             set_transient(self::NOTICE, array('success', 'Caravel Pay is connected as ' . $credentials['merchant_id'] . '. Payouts go to ' . $credentials['payout_address'] . '.'), 300);
         } catch (ConnectException $e) {
             set_transient(self::NOTICE, array('error', 'Caravel Pay could not connect: ' . $e->getMessage()), 300);
@@ -204,6 +222,7 @@ final class Plugin
     /**
      * 1.2.6: notices stay on the screens they are about (WordPress.org guideline 11): the Plugins screen and
      * Easy Digital Downloads' own admin screens, never the whole dashboard.
+     * 1.2.8: without `false`, Easy Digital Downloads also counts the dashboard and the post editor as its own.
      */
     public static function on_notice_screen()
     {
@@ -211,7 +230,7 @@ final class Plugin
         if (is_object($screen) && isset($screen->id) && in_array($screen->id, array('plugins', 'plugins-network'), true)) {
             return true;
         }
-        return function_exists('edd_is_admin_page') && edd_is_admin_page();
+        return function_exists('edd_is_admin_page') && edd_is_admin_page('', '', false);
     }
 
     public static function missing_edd_notice()
@@ -279,9 +298,16 @@ final class Plugin
         }
         $ledger = new EddLedger();
         $invoice = $ledger->invoice((string) $payment_id);
+        $return_url = add_query_arg('payment_key', rawurlencode((string) $purchase_data['purchase_key']), edd_get_success_page_uri());
+        $cancel_url = edd_get_checkout_uri();
         $result = null === $invoice ? array('error' => 'order', 'message' => 'Your order could not be created. Please try again.')
-            : self::gateway()->startPayment($invoice, add_query_arg('payment_key', rawurlencode((string) $purchase_data['purchase_key']), edd_get_success_page_uri()), edd_get_checkout_uri());
+            : self::gateway()->startPayment($invoice, $return_url, $cancel_url);
+        $urls = array('site_url' => home_url('/'), 'return_url' => $return_url, 'cancel_url' => $cancel_url, 'callback_url' => self::callback_url());
+        if (isset($result['refused'])) {
+            AddressCheck::order_refused($result['refused'], $urls);
+        }
         if (isset($result['redirect'])) {
+            AddressCheck::order_accepted($urls);
             $host = wp_parse_url($result['redirect'], PHP_URL_HOST);
             $allow = static function ($hosts) use ($host) {
                 if (is_string($host) && '' !== $host) {
@@ -324,7 +350,8 @@ final class Plugin
             untrailingslashit(home_url('/')) . '/wp-json/' . self::REST_NAMESPACE . '/webhook',
             untrailingslashit(home_url('/')) . '/index.php?rest_route=/' . self::REST_NAMESPACE . '/webhook',
         );
-        $result = self::gateway()->handleWebhook((string) $request->get_body(), (array) $request->get_headers(), $urls);
+        // Caravel Pay waits ten seconds for the answer: give up on a slow request before that, so the webhook is sent again.
+        $result = self::gateway(array('timeout' => 8))->handleWebhook((string) $request->get_body(), (array) $request->get_headers(), $urls);
         $response = new \WP_REST_Response($result['body'], $result['status']);
         $response->header('Cache-Control', 'no-store');
         return $response;
@@ -359,7 +386,7 @@ final class Plugin
     }
 
     /**
-     * @param array{wallet?: string, email?: string} $override Values being saved.
+     * @param array{wallet?: string, email?: string, timeout?: int} $override Values being saved; seconds to wait for Caravel Pay.
      */
     public static function gateway(array $override = array())
     {
@@ -375,9 +402,12 @@ final class Plugin
             // The margin on the converted amount, for a store that doesn't price in US dollars (default 0).
             'fx_buffer' => (string) edd_get_option('caravel_pay_fx_buffer', '0'),
             'test_mode' => self::test_mode(),
-            'site_url' => untrailingslashit(home_url('/')),
+            'site_url' => untrailingslashit(preg_replace('/\?.*/s', '', home_url('/'))), // Without a language plugin's ?lang=de: Caravel Pay takes no query here.
             'callback_url' => self::callback_url(),
         );
+        if (isset($override['timeout'])) {
+            $config['timeout'] = $config['connect_timeout'] = (int) $override['timeout'];
+        }
         if (defined('CARAVEL_PAY_API_BASE')) {
             $config['api_base'] = (string) constant('CARAVEL_PAY_API_BASE');
         }
@@ -410,6 +440,10 @@ final class Plugin
             $lines[] = $summary['connected']
                 ? '<strong>Connected</strong> as ' . esc_html($summary['merchant_id']) . ' for ' . esc_html($summary['payout_address']) . ($summary['matches'] ? '.' : '. The wallet or site address changed: it connects again on the next save or payment.')
                 : '<strong>Not connected yet.</strong>';
+            $address = AddressCheck::check_text();
+            if ('' !== $address) {
+                $lines[] = esc_html($address);
+            }
         } catch (\Throwable $e) {
             $lines[] = 'Connection status unavailable.';
         }

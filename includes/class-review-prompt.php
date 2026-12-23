@@ -245,11 +245,11 @@ final class ReviewPrompt
     }
 
     /**
-     * Enqueue local stylesheet and dismiss script only on loads that render the notice.
+     * Enqueue local stylesheet and dismiss script only on loads that render this notice or the one about the shop's address.
      */
     public static function enqueue_assets()
     {
-        if (!self::assets_needed()) {
+        if (!self::assets_needed() && '' === AddressCheck::notice_origin()) {
             return;
         }
         wp_enqueue_style('caravel-pay-edd-admin', plugins_url('assets/admin.css', CARAVEL_PAY_EDD_FILE), array(), CARAVEL_PAY_EDD_VERSION);
@@ -268,8 +268,8 @@ final class ReviewPrompt
         $paid = self::paid();
         $eligible = $paid['count'] >= self::RATING_FAST_ORDERS
             || ($paid['count'] >= self::RATING_ORDERS && $paid['first'] >= 1 && $now - $paid['first'] >= self::RATING_AFTER);
-        if (!$eligible) {
-            return false;
+        if (!$eligible || AddressCheck::shop_refused()) {
+            return false; // Not while Caravel Pay refuses this store's address: first things first.
         }
         $state = self::rating_state();
         if ($state['done'] || $state['shown'] >= self::RATING_MAX) {
